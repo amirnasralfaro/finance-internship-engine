@@ -2,7 +2,9 @@
 
 A Chromium window opens on the apply page (sign-ins are kept in data/browser-profile, so a
 Workday or Handshake login only happens once). Each answer is put in the field the board
-names (Greenhouse), a known field (Lever), or the field with that label (anything else).
+names (Greenhouse, Ashby), a known field (Lever), or the field with that label (anything else).
+Yes/No buttons (Ashby), radio buttons and checkboxes (Lever) need a click, so their answers
+are listed for you to pick.
 Fields it can't find are listed for you. There is no code here that clicks a button: the
 page interface below has no click at all, so Submit is always yours.
 
@@ -89,18 +91,66 @@ class PlaywrightPage(FormPage):
         found = self._one(self.page.locator(selector))
         if not found:
             return False
+        if self._shows(found, option):
+            return True
 
-        def take():
+        def typed():  # searchable dropdowns: type the option, Tab takes the match
             found.fill(option)
             self.page.wait_for_timeout(500)  # let the menu filter to the option
             found.press("Tab")  # react-select takes the highlighted option on Tab, never Enter
             self.page.wait_for_timeout(200)
 
-        if not self._try(take):
-            return False
-        try:  # check the dropdown now shows the option
+        try:
+            editable = found.is_editable()
+        except Exception:
+            editable = False
+        if editable and self._try(typed) and self._shows(found, option):
+            return True
+        # Read-only dropdowns (Greenhouse's Yes/No questions) can't be typed into: open the
+        # menu with ArrowDown, walk it until the option is highlighted, take it with Tab.
+        return self._try(lambda: self._walk_menu(found, option)) and self._shows(found, option)
+
+    def _walk_menu(self, found, option):
+        want = option.strip().lower()
+        found.focus()
+        found.press("ArrowDown")
+        self.page.wait_for_timeout(300)
+        seen = set()
+        for _ in range(80):
+            current = self._highlighted(found)
+            if current.lower() == want:
+                found.press("Tab")
+                self.page.wait_for_timeout(200)
+                return
+            if not current or current in seen:
+                break  # menu didn't open, or it wrapped around without the option
+            seen.add(current)
+            found.press("ArrowDown")
+            self.page.wait_for_timeout(50)
+        found.press("Escape")
+        raise LookupError(f"option {option!r} isn't in the dropdown")
+
+    @staticmethod
+    def _highlighted(found) -> str:
+        """Text of the highlighted menu option ('' if the menu is closed)."""
+        return found.evaluate(
+            """box => {
+              const id = box.getAttribute("aria-activedescendant");
+              const el = (id && document.getElementById(id))
+                || document.querySelector('[class*="option--is-focused"]');
+              return el ? el.textContent.trim() : "";
+            }"""
+        )
+
+    @staticmethod
+    def _shows(found, option) -> bool:
+        """The dropdown's box shows exactly this option (one value per line)."""
+        try:
             control = found.locator('xpath=ancestor::div[contains(@class, "control")][1]')
-            return bool(control.count()) and option.lower() in control.inner_text().lower()
+            if not control.count():
+                return False
+            shown = [line.strip().lower() for line in control.inner_text().splitlines()]
+            return option.strip().lower() in shown
         except Exception:
             return False
 
@@ -156,6 +206,26 @@ def _put(page: FormPage, f: Field, packet: Packet) -> bool:
             or page.fill(by_id, f.answer)
             or page.fill_label(f.label, f.answer)
         )
+    if packet.board == "ashby" and f.name:
+        # Ashby gives each input its field path as id (and name, for text boxes). Files go
+        # only by id: the "Autofill from resume" upload would rewrite answers already typed.
+        name = _css_name(f.name)
+        sel, by_id = f'[name="{name}"]', f'[id="{name}"]'
+        if f.kind == "file":
+            return page.upload(f'input[type="file"]{by_id}', f.answer)
+        if f.kind in ("select", "multiselect"):
+            return page.choose(f"select{by_id}", f.answer) or page.pick(
+                f'input[role="combobox"]{by_id}', f.answer
+            )
+        return page.fill(by_id, f.answer) or page.fill(sel, f.answer)
+    if packet.board == "lever" and f.name:
+        # A packet read from the real Lever page knows each input's name.
+        sel = f'[name="{_css_name(f.name)}"]'
+        if f.kind == "file":
+            return page.upload(f'input[type="file"]{sel}', f.answer)
+        if f.kind in ("select", "multiselect"):
+            return page.choose(f"select{sel}", f.answer)
+        return page.fill(sel, f.answer)
     if packet.board == "lever":
         sel = LEVER.get(f.label.strip().lower())
         if sel:
@@ -174,6 +244,9 @@ def fill_form(page: FormPage, packet: Packet) -> FillReport:
             continue  # "Enter manually" box for a file already attached (resume, cover letter)
         if not f.answer:
             report.yours.append(f.label + (" (required)" if f.required else ""))
+            continue
+        if f.kind in ("boolean", "choice"):
+            report.yours.append(f"{f.label} (pick: {f.answer})")
             continue
         if packet.board == "lever" and f.label.lower() in ("first name", "last name"):
             if seen_lever_name:

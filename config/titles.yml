@@ -18,7 +18,7 @@ tracks:
                "investment research", "equity research", "research analyst", "family office",
                "hedge fund", "credit analyst", "fixed income", "equity analyst", "sector analyst",
                "macro analyst", "fundamental research", "fundamental researcher", economist,
-               "economic research"]
+               "economic research", "venture capital", "venture studio"]
   - name: Data analytics
     priority: 2
     location_rule: season        # anywhere in the US in Summer, near campus otherwise
@@ -27,7 +27,10 @@ tracks:
     priority: 3
     location_rule: season
     keywords: ["software engineer", "software engineering", "software developer", "python developer",
-               "quant developer", "quantitative developer"]
+               "quant developer", "quantitative developer", "software development", developer,
+               "full stack", "full-stack", fullstack, "frontend engineer", "front-end engineer",
+               "front end engineer", "backend engineer", "back-end engineer", "back end engineer",
+               "sw engineer"]
   - name: Wealth management
     priority: 3
     location_rule: season
