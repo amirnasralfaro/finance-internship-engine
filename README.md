@@ -1,6 +1,6 @@
 # finance-internship-engine
 
-[![CI](https://github.com/sling54/finance-internship-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/sling54/finance-internship-engine/actions/workflows/ci.yml)
+[![CI](https://github.com/amirnasralfaro/finance-internship-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/amirnasralfaro/finance-internship-engine/actions/workflows/ci.yml)
 
 An automated search pipeline for finance internships. Every day it collects postings from firm
 career pages, curated internship lists, job boards and job-alert emails, merges duplicates, and
@@ -22,7 +22,7 @@ For SMIF members and anyone else on macOS, Windows or Linux with Python 3.10+.
 
 1. **Install** (5 min):
    ```bash
-   git clone https://github.com/sling54/finance-internship-engine.git
+   git clone https://github.com/amirnasralfaro/finance-internship-engine.git
    cd finance-internship-engine
    python3 -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
    pip install -e ".[gmail,apply,jobspy]" && playwright install chromium
@@ -137,7 +137,7 @@ not on the lists, the engine can check against a real 60-minute driving zone fro
 Requires Python 3.10+.
 
 ```bash
-git clone https://github.com/sling54/finance-internship-engine.git
+git clone https://github.com/amirnasralfaro/finance-internship-engine.git
 cd finance-internship-engine
 python3 -m venv .venv
 source .venv/bin/activate
