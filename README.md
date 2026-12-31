@@ -403,7 +403,7 @@ committed `profile.example.yml` holds fake data, and the tests always run agains
 pytest -q
 ```
 
-122 tests cover each source parser, each filter (including the five location cases from the
+More than 970 tests cover each source parser, each filter (including the five location cases from the
 design), de-duplication, the AI scorer (with a fake LM Studio) and an end-to-end run against a
 fixture tracker spreadsheet. GitHub
 Actions runs lint and tests on Python 3.10 and 3.12 on every push.
