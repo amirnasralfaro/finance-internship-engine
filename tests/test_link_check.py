@@ -5,6 +5,7 @@ import time
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
+from helpers import TODAY
 from test_pipeline import collected
 
 from jobengine import link_check, pipeline, removed
@@ -356,9 +357,16 @@ def test_closed_roles_are_all_recorded_from_one_thread(tmp_path, monkeypatch):
     assert writers == {threading.current_thread().name}
 
 
+class FixedDate(date):
+    @classmethod
+    def today(cls):
+        return TODAY
+
+
 def _scan(cfg, root, monkeypatch, answers):
     monkeypatch.setattr(pipeline, "collect", lambda *a, **k: collected())
     monkeypatch.setattr(link_check, "http_get", lambda timeout: fake(answers))
+    monkeypatch.setattr(link_check, "date", FixedDate)  # fixture postings must not age out
     monkeypatch.setattr(link_check, "BOARDS", ())  # fixtures' board APIs: tested above
     result = pipeline.run(cfg, root=root, ai=False)
     with (root / "data" / f"rejected_{date.today().isoformat()}.csv").open(
