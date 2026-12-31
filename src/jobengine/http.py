@@ -7,7 +7,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 TIMEOUT = 30
-USER_AGENT = "finance-internship-engine/0.1 (+https://github.com/sling54/finance-internship-engine)"
+USER_AGENT = "finance-internship-engine/0.1 (+https://github.com/amirnasralfaro/finance-internship-engine)"
 
 
 def session() -> requests.Session:
